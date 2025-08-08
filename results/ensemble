@@ -1,0 +1,32 @@
+from tensorflow.keras.models import load_model
+import numpy as np
+
+def load_models(vgg_model_path, mobilevit_model_path):
+    vgg_model = load_model(vgg_model_path)
+    mobilevit_model = load_model(mobilevit_model_path)
+    return vgg_model, mobilevit_model
+
+def soft_voting_predict(vgg_model, mobilevit_model, X):
+    vgg_predictions = vgg_model.predict(X)
+    mobilevit_predictions = mobilevit_model.predict(X)
+    
+    # Average the predictions
+    combined_predictions = (vgg_predictions + mobilevit_predictions) / 2
+    return np.argmax(combined_predictions, axis=1)
+
+def evaluate_ensemble_model(vgg_model_path, mobilevit_model_path, X_val, y_val):
+    vgg_model, mobilevit_model = load_models(vgg_model_path, mobilevit_model_path)
+    y_pred = soft_voting_predict(vgg_model, mobilevit_model, X_val)
+    
+    # Calculate evaluation metrics
+    accuracy = np.mean(y_pred == np.argmax(y_val, axis=1))
+    print(f'Ensemble Model Accuracy: {accuracy:.4f}')
+    
+    return y_pred, accuracy
+
+# Example usage:
+# vgg_model_path = 'path/to/vgg16_model.h5'
+# mobilevit_model_path = 'path/to/mobilevit_model.h5'
+# X_val = ...  # Load your validation data
+# y_val = ...  # Load your validation labels
+# evaluate_ensemble_model(vgg_model_path, mobilevit_model_path, X_val, y_val)
